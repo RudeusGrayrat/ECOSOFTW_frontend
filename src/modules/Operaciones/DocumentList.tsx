@@ -12,6 +12,7 @@ import Disapprove from "../../components/Principal/Permissions/Disapprove";
 import Approve from "../../components/Principal/Permissions/Approve";
 import { Button } from "primereact/button";
 import ReviewDocumento from "./ReviewDocumento";
+import ButtonOk from "../../components/Ui/Button/Buttons";
 
 const field = "min-w-0 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm";
 const Principal = ReadOrCreate as any;
@@ -94,10 +95,23 @@ const Editor = ({ item, kind, onClose, onSaved, creating = false, sourceId = "" 
 const ViewDocumento = ({ selected, setShowDetail, kind }: any) => {
   const [pdfUrl, setPdfUrl] = useState(""); const [loading, setLoading] = useState(false); const sendMessage = useSendMessage();
   const generarPdf = async () => { setLoading(true); const endpoint = kind === "plan" ? `/operaciones/planes-trabajo/${selected._id}/pdf` : `/operaciones/ordenes-internas/${selected._id}/pdf`; try { console.info("[PDF] Solicitando documento operativo", { endpoint, kind, documentId: selected._id }); const response = await axios.post(endpoint, {}, { responseType: "blob" }); const url = URL.createObjectURL(new Blob([response.data], { type: "application/pdf" })); setPdfUrl((previous) => { if (previous) URL.revokeObjectURL(previous); return url; }); console.info("[PDF] Documento operativo generado", { kind, documentId: selected._id, bytes: response.data?.size }); } catch (error: any) { sendMessage(await pdfErrorMessage(error, endpoint), "Error"); } finally { setLoading(false); } };
+  useEffect(() => { if (selected?._id) generarPdf(); }, [selected?._id, kind]);
   useEffect(() => () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl); }, [pdfUrl]);
-  const c = selected?.consideracionesMonitoreo || {};
-  const confirmed = [[c.ingresoCamioneta, "Ingreso de camioneta"], [c.grupoElectrogeno, "Grupo electrógeno"], [c.seguridadCliente, "Seguridad del cliente"], [c.seguridadEcology, "Seguridad Ecology"], [c.puntoEnergia, "Punto de energía"], [c.personalCaminando, "Ingreso caminando"]].filter(([enabled]) => enabled).map(([, label]) => label);
-  return <Details setShowDetail={setShowDetail}><h2 className="text-2xl font-semibold">{kind === "plan" ? "Plan de Monitoreo" : "Orden Interna"}</h2><div className="mt-5 grid gap-3 md:grid-cols-2"><p><strong>Código:</strong> {selected?.codigo}</p><p><strong>Estado:</strong> {selected?.estado}</p><p><strong>Elaborado por:</strong> {selected?.elaboradoPor?.colaborador || selected?.creadoPor?.colaborador || "—"}</p><p><strong>Revisado por:</strong> {selected?.revisadoPor?.colaborador || "—"}</p><p><strong>Aprobado por:</strong> {selected?.aprobadoPor?.colaborador || "—"}</p><p><strong>Proyecto:</strong> {selected?.proyecto?.nombre}</p><p><strong>Planta:</strong> {selected?.proyecto?.planta || "—"}</p><p className="md:col-span-2"><strong>Ítems:</strong> {selected?.items?.length || 0}</p></div><section className="mt-5 rounded-xl bg-amber-50 p-4 text-sm"><h3 className="font-semibold text-amber-950">Consideraciones para el monitoreo</h3><p className="mt-2"><b>Disponibilidad:</b> {c.disponibilidadLugar || "Pendiente de confirmar"}</p><p><b>Marcado:</b> {confirmed.join(" · ") || "Sin condiciones específicas"}</p>{c.observaciones && <p><b>Observaciones:</b> {c.observaciones}</p>}</section><div className="mt-6 flex gap-3"><button disabled={loading} onClick={generarPdf} className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-60">{loading ? "Generando PDF…" : "Generar PDF"}</button>{pdfUrl && <><button onClick={() => window.open(pdfUrl, "_blank")} className="rounded-lg border border-emerald-700 px-4 py-2 font-semibold text-emerald-800">Ver PDF</button><a href={pdfUrl} download={`${selected?.codigo || "documento"}.pdf`} className="rounded-lg border border-emerald-700 px-4 py-2 font-semibold text-emerald-800">Descargar PDF</a></>}</div></Details>;
+  return <Details setShowDetail={setShowDetail} title={kind === "plan" ? "Detalle del Plan de Monitoreo" : "Detalle de la Orden Interna"}>
+    <div className="flex flex-col gap-4 p-[2%]">
+      <div><h2 className="mb-1 text-2xl font-semibold">{selected?.codigo}</h2><p className="text-sm text-slate-500">{kind === "plan" ? "Plan de Monitoreo" : "Orden Interna"} · {selected?.estado}</p></div>
+      <div className="grid gap-3 rounded-xl bg-white p-4 text-sm md:grid-cols-2">
+        <p><strong>Proyecto:</strong> {selected?.proyecto?.nombre || "—"}</p><p><strong>Planta:</strong> {selected?.proyecto?.planta || "—"}</p>
+        <p><strong>Elaborado por:</strong> {selected?.elaboradoPor?.colaborador || selected?.creadoPor?.colaborador || "—"}</p>
+        <p><strong>Revisado por:</strong> {selected?.revisadoPor?.colaborador || "—"}</p><p><strong>Aprobado por:</strong> {selected?.aprobadoPor?.colaborador || "—"}</p>
+        <p><strong>Ítems:</strong> {selected?.items?.length || 0}</p>
+      </div>
+      {(selected?.observacionesRevision || []).length > 0 && <div className="rounded-xl bg-amber-50 p-4 text-sm"><strong>Observaciones de revisión</strong>{selected.observacionesRevision.map((entry: any, index: number) => <p className="mt-2 whitespace-pre-wrap" key={entry._id || index}><b>{entry.usuario?.colaborador || entry.usuario?.userName || "Usuario"}:</b> {entry.texto}</p>)}</div>}
+      {loading && <p className="text-slate-500">Generando PDF…</p>}
+      {!loading && pdfUrl && <><div className="flex flex-wrap gap-3"><ButtonOk type="ok" onClick={() => window.open(pdfUrl, "_blank")}>Ver PDF</ButtonOk><a href={pdfUrl} download={`${selected?.codigo || "documento"}.pdf`} className="rounded-lg border border-emerald-700 px-4 py-2 font-semibold text-emerald-800">Descargar PDF</a></div><iframe className="min-h-[520px] w-full rounded-lg border" title="Vista previa del documento" src={pdfUrl} /></>}
+      {!loading && !pdfUrl && <ButtonOk type="ok" onClick={generarPdf}>Reintentar PDF</ButtonOk>}
+    </div>
+  </Details>;
 };
 
 const Creator = ({ kind }: { kind: "plan" | "orden" }) => {
