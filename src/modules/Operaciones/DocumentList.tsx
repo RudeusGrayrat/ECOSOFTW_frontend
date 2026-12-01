@@ -9,6 +9,9 @@ import { useAuth } from "../../context/AuthContext";
 import { MultiSelect } from "primereact/multiselect";
 import Delete from "../../components/Principal/Permissions/Delete";
 import Disapprove from "../../components/Principal/Permissions/Disapprove";
+import Approve from "../../components/Principal/Permissions/Approve";
+import { Button } from "primereact/button";
+import ReviewDocumento from "./ReviewDocumento";
 
 const field = "min-w-0 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm";
 const Principal = ReadOrCreate as any;
@@ -106,18 +109,17 @@ const Creator = ({ kind }: { kind: "plan" | "orden" }) => {
   return <div className="min-w-0 w-full"><section className="mx-auto mb-5 max-w-6xl rounded-xl border border-emerald-100 bg-emerald-50/50 p-4"><h2 className="font-semibold text-emerald-950">Datos de origen</h2><p className="mt-1 text-sm text-emerald-900/75">Selecciona la fuente para autocompletar esta ficha. Podrás modificar cualquier dato antes de registrarla.</p><label className="mt-3 block text-sm font-medium">{label}<select className={`${field} mt-1`} value={selected} onChange={(e) => loadDraft(e.target.value)}><option value="">Seleccionar</option>{options.map((item) => <option value={item._id} key={item._id}>{item.codigo || item.correlativaVisible}</option>)}</select></label>{loadingDraft && <p className="mt-2 text-sm text-emerald-800">Cargando datos de origen…</p>}</section>{!selected && !loadingDraft && <p role="status" className="mx-auto mb-4 max-w-6xl rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Selecciona {kind === "plan" ? "una cotización aprobada" : "un plan de monitoreo"} para cargar y habilitar la ficha.</p>}<fieldset disabled={!selected || loadingDraft} className="min-w-0 w-full disabled:opacity-60"><Editor item={draft} kind={kind} creating sourceId={selected} onClose={() => { setSelected(""); setDraft(emptyDraft()); }} onSaved={() => { setSelected(""); setDraft(emptyDraft()); }} /></fieldset></div>;
 };
 
-const ReviewActions = ({ row, endpoint, reload, permissionApprove, permissionCreate }: any) => {
+const RestoreAction = ({ row, endpoint, reload }: any) => {
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const sendMessage = useSendMessage();
-  const action = row.estado === "BORRADOR" && permissionApprove ? "revisar" : row.estado === "REVISADO" && permissionApprove ? "aprobar" : row.estado === "ANULADO" && permissionCreate ? "restablecer" : "";
-  const run = async (operation: string) => {
-    if (!window.confirm(`¿Confirmas ${operation} el documento ${row.codigo}?`)) return;
+  const run = async () => {
     setBusy(true);
-    try { const { data } = await axios.post(`${endpoint}/${row._id}/${operation}`); sendMessage(data.message, "Correcto"); await reload(); }
+    try { const { data } = await axios.post(`${endpoint}/${row._id}/restablecer`); sendMessage(data.message, "Correcto"); setOpen(false); await reload(); }
     catch (error: any) { sendMessage(error?.response?.data?.message || "No se pudo completar la acción", "Error"); }
     finally { setBusy(false); }
   };
-  return <>{action && <button type="button" disabled={busy} onClick={() => run(action)} className="mx-1 rounded-full bg-white px-3 py-2 text-sm font-semibold text-emerald-700 shadow">{action === "revisar" ? "Revisar" : action === "aprobar" ? "Aprobar" : "Restablecer"}</button>}{row.estado === "REVISADO" && permissionApprove && <button type="button" disabled={busy} onClick={() => run("devolver")} className="mx-1 rounded-full bg-white px-3 py-2 text-sm text-orange-700 shadow">Devolver</button>}</>;
+  return <><Button icon="pi pi-replay" rounded outlined data-pr-tooltip="Restablecer borrador" data-pr-position="top" className="text-blue-600! rounded-full mx-1! bg-[#f7f6f6bb] shadow-xl" onClick={() => setOpen(true)} />{open && <Approve setShowApprove={setOpen} onclick={run} deshabilitar={busy} tipo="RESTABLECER COMO BORRADOR" />}</>;
 };
 
 const ListDocumentos = ({ kind, permissionEdit, permissionRead, permissionDelete, permissionDisapprove, permissionApprove, permissionCreate }: any) => {
@@ -125,9 +127,20 @@ const ListDocumentos = ({ kind, permissionEdit, permissionRead, permissionDelete
   const fetchData = async (page = 0, limit = 10, search = "") => { const response = await axios.get(endpoint, { params: { page, limit, search } }); return { data: response.data.data || [], total: response.data.total || 0 }; };
   const EditItem = (props: any) => <Editor item={props.selected} kind={kind} onClose={() => props.setShowEdit(false)} onSaved={props.reload} />;
   const DetailItem = (props: any) => <ViewDocumento {...props} kind={kind} />;
+  const ApproveItem = ({ selected, setShowApprove, reload }: any) => {
+    const [busy, setBusy] = useState(false);
+    const sendMessage = useSendMessage();
+    const run = async () => {
+      setBusy(true);
+      try { const { data } = await axios.post(`${endpoint}/${selected._id}/aprobar`); sendMessage(data.message, data.type || "Correcto"); setShowApprove(false); await reload(); }
+      catch (error: any) { sendMessage(error?.response?.data?.message || "No se pudo aprobar el documento.", "Error"); }
+      finally { setBusy(false); }
+    };
+    return <Approve setShowApprove={setShowApprove} onclick={run} deshabilitar={busy} tipo="APROBAR DOCUMENTO REVISADO" />;
+  };
   const DeleteItem = ({ selected, setShowDelete, reload }: any) => { const sendMessage = useSendMessage(); const [busy, setBusy] = useState(false); const run = async () => { setBusy(true); try { const { data } = await axios.delete(`${endpoint}/${selected._id}`); sendMessage(data.message, "Correcto"); setShowDelete(false); await reload(); } catch (error: any) { sendMessage(error?.response?.data?.message || "No se pudo eliminar", "Error"); } finally { setBusy(false); } }; return <Delete setShowDelete={setShowDelete} onclick={run} deshabilitar={busy} message="¿Eliminar este borrador? Esta acción es definitiva." />; };
   const DisapproveItem = ({ selected, setShowDisapprove, reload }: any) => { const sendMessage = useSendMessage(); const [busy, setBusy] = useState(false); const run = async () => { setBusy(true); try { const { data } = await axios.post(`${endpoint}/${selected._id}/anular`); sendMessage(data.message, "Correcto"); setShowDisapprove(false); await reload(); } catch (error: any) { sendMessage(error?.response?.data?.message || "No se pudo anular", "Error"); } finally { setBusy(false); } }; return <Disapprove setShowDisapprove={setShowDisapprove} onclick={run} deshabilitar={busy} tipo="ANULAR este documento" />; };
-  return <PrincipalList permissionEdit={permissionEdit} permissionRead={permissionRead} permissionDelete={permissionDelete} permissionDisapprove={permissionDisapprove} DeleteItem={DeleteItem} DisapproveItem={DisapproveItem} ExtraActions={({ rowData, reload }: any) => <ReviewActions row={rowData} endpoint={endpoint} reload={reload} permissionApprove={permissionApprove} permissionCreate={permissionCreate} />} EditItem={EditItem} DetailItem={DetailItem} fetchData={fetchData} title={`operaciones_${kind}`}><Column field="codigo" header="Código" style={{ paddingLeft: "60px" }} /><Column field="proyecto.nombre" header="Proyecto" /><Column field="estado" header="Estado" /><Column body={(row: any) => row.items?.length || 0} header="Ítems" /></PrincipalList>;
+  return <PrincipalList permissionEdit={permissionEdit} permissionRead={permissionRead} permissionApprove={permissionApprove} permissionDelete={permissionDelete} permissionDisapprove={permissionDisapprove} canApprove={(row: any) => row.estado === "REVISADO"} canEdit={(row: any) => row.estado === "BORRADOR"} canDelete={(row: any) => row.estado === "BORRADOR"} ApproveItem={ApproveItem} DeleteItem={DeleteItem} DisapproveItem={DisapproveItem} ExtraActions={({ rowData, reload }: any) => <>{(permissionRead || permissionApprove) && <ReviewDocumento rowData={rowData} endpoint={endpoint} reload={reload} permissionApprove={permissionApprove} permissionRead={permissionRead} />}{permissionCreate && rowData.estado === "ANULADO" && <RestoreAction row={rowData} endpoint={endpoint} reload={reload} />}</>} EditItem={EditItem} DetailItem={DetailItem} fetchData={fetchData} title={`operaciones_${kind}`}><Column field="codigo" header="Código" style={{ paddingLeft: "60px" }} /><Column field="proyecto.nombre" header="Proyecto" /><Column field="estado" header="Estado" /><Column body={(row: any) => row.items?.length || 0} header="Ítems" /></PrincipalList>;
 };
 
 export const PlanesTrabajo = () => <Principal ItemList={(props: any) => <ListDocumentos {...props} kind="plan" />} ItemRegister={() => <Creator kind="plan" />} submodule="PLANES DE TRABAJO" />;

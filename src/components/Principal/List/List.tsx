@@ -29,6 +29,9 @@ const ListPrincipal = ({
     permissionRead,
     permissionApprove,
     permissionDisapprove,
+    canApprove,
+    canEdit,
+    canDelete,
     ApproveItem,
     DisapproveItem,
     DeleteItem,
@@ -122,6 +125,9 @@ const ListPrincipal = ({
             rowData.state === "ANULADO" || rowData.estado === "ANULADO";
         const isAnulado =
             rowData.state === "ANULADO" || rowData.estado === "ANULADO";
+        const approveDisabled = canApprove ? !canApprove(rowData) : isApproved || isActivo;
+        const editDisabled = canEdit ? !canEdit(rowData) : isAnulado || isApproved || isInactivo;
+        const deleteDisabled = canDelete ? !canDelete(rowData) : isApproved || isActivo;
         const extraActions = ExtraActions
             ? flattenActionChildren(ExtraActions({ rowData, reload: reloading }))
             : [];
@@ -150,7 +156,7 @@ const ListPrincipal = ({
                     rounded
                     outlined
                     className={` text-green-500 rounded-full
-          ${isApproved || isActivo ? "cursor-not-allowed opacity-30" : ""}
+          ${approveDisabled ? "cursor-not-allowed opacity-30" : ""}
           mx-1! bg-[#f7f6f6bb] transition-all duration-150 ease-in-out 
           ${selectedRowId === rowData._id && showApprove
                             ? "shadow-inner translate-y-[2px]"
@@ -158,7 +164,7 @@ const ListPrincipal = ({
                         }
           `}
                     onClick={() => handleShowApprove(rowData)}
-                    disabled={isApproved || isActivo}
+                    disabled={approveDisabled}
                 />
             ),
             permissionDisapprove && (
@@ -188,7 +194,7 @@ const ListPrincipal = ({
                     rounded
                     outlined
                     className={` text-blue-500! rounded-full 
-            ${isAnulado || isApproved || isInactivo ? "cursor-not-allowed opacity-30" : ""}
+            ${editDisabled ? "cursor-not-allowed opacity-30" : ""}
           mx-1! bg-[#f7f6f6bb]  transition-all duration-150 ease-in-out 
           ${selectedRowId === rowData._id && showEdit
                             ? "shadow-inner translate-y-[2px]"
@@ -196,7 +202,7 @@ const ListPrincipal = ({
                         }
           `}
                     onClick={() => handleShowEdit(rowData)}
-                    disabled={isAnulado || isApproved || isInactivo}
+                    disabled={editDisabled}
                 />
             ),
             permissionDelete && (
@@ -207,7 +213,7 @@ const ListPrincipal = ({
                     rounded
                     outlined
                     className={` text-red-600 rounded-full 
-          ${isApproved || isActivo ? "cursor-not-allowed opacity-30" : ""}
+          ${deleteDisabled ? "cursor-not-allowed opacity-30" : ""}
           mx-1! bg-[#f7f6f6bb]  transition-all duration-150 ease-in-out 
           ${selectedRowId === rowData._id && showDelete
                             ? "shadow-inner translate-y-[2px]"
@@ -216,7 +222,7 @@ const ListPrincipal = ({
           `}
                     severity="danger"
                     onClick={() => handleShowDelete(rowData)}
-                    disabled={isApproved || isActivo}
+                    disabled={deleteDisabled}
                 />
             ),
             ...extraActions,
