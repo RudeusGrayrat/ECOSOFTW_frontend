@@ -18,7 +18,7 @@ export const AppRoutes = () => {
     <div className="flex w-screen h-screen overflow-hidden">
       {!publicLayout && <SideBar />}
 
-      <div className="w-full h-full overflow-y-auto ">
+      <div className="min-w-0 flex-1 h-full overflow-auto">
         {!publicLayout && <Nav />}
         <Routes>
           <Route path="/" element={<Login />} />

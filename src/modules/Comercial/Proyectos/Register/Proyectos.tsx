@@ -33,15 +33,6 @@ const ProyectosRegister = ({ form, setForm }) => {
                 ancho={"w-96!"}
             />
             <InputP
-                label="Cantidad de Puntos / Parámetros Solicitados"
-                name="cantidadPuntosParametros"
-                type="textarea"
-                value={form.cantidadPuntosParametros}
-                setForm={setForm}
-                ancho="w-96!"
-                placeholder="Ej.: 3 puntos, PM10, PM2.5 y SO₂"
-            />
-            <InputP
                 label="Lugar de Muestreo"
                 name="lugarMuestreo"
                 value={form.lugarMuestreo}

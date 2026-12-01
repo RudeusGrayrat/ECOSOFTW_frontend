@@ -97,6 +97,7 @@ const ReadOrCreate = ({ ItemRegister, ItemList, ItemReporte, submodule }) => {
         children = <ItemRegister />;
     } else if (resolvedView === "Listar") {
         children = <ItemList
+            permissionCreate={permissionCreate}
             permissionRead={permissionRead}
             permissionEdit={permissionEdit}
             permissionDelete={permissionDelete}
