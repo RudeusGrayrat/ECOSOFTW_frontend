@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "primereact/button";
 import * as pdfjs from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import "../Calidad/InformesEnsayo/Permissions/Review.css";
@@ -13,7 +14,7 @@ const herramientas = [
   { tipo: "FLECHA", label: "Flecha", icon: "pi pi-arrow-right" },
 ];
 
-const MarcadorPdf = ({ pdf, marcas, setMarcas, editable }: { pdf: ArrayBuffer; marcas: Marca[]; setMarcas: (value: Marca[]) => void; editable: boolean }) => {
+const MarcadorPdf = ({ pdf, marcas, setMarcas, editable, sidebar }: { pdf: ArrayBuffer; marcas: Marca[]; setMarcas: (value: Marca[]) => void; editable: boolean; sidebar?: ReactNode }) => {
   const [documento, setDocumento] = useState<any>(null);
   const [pagina, setPagina] = useState(1);
   const [tipo, setTipo] = useState("COMENTARIO");
@@ -24,6 +25,7 @@ const MarcadorPdf = ({ pdf, marcas, setMarcas, editable }: { pdf: ArrayBuffer; m
   const [error, setError] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
+  const moving = useRef<{ mark: Marca; x: number; y: number } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -61,6 +63,7 @@ const MarcadorPdf = ({ pdf, marcas, setMarcas, editable }: { pdf: ArrayBuffer; m
     event.currentTarget.setPointerCapture(event.pointerId); setDrawing(mark);
   };
   const finish = (event: any) => {
+    if (moving.current) { moving.current = null; return; }
     if (!drawing) return;
     const p = point(event); const next = { ...drawing, x2: p.x, y2: p.y };
     if (Math.abs(next.x2 - next.x) + Math.abs(next.y2 - next.y) > 0.01) { setMarcas([...marcas, next]); setSelected(next.uid); }
@@ -74,15 +77,31 @@ const MarcadorPdf = ({ pdf, marcas, setMarcas, editable }: { pdf: ArrayBuffer; m
       : { left: `${x * 100}%`, top: `${y * 100}%`, width: `${Math.max(Math.abs(mark.x2 - mark.x) * 100, 2)}%`, height: `${Math.max(Math.abs(mark.y2 - mark.y) * 100, 2)}%` };
     style["--annotation-color"] = mark.color;
     const kind = { COMENTARIO: "comment", RESALTADO: "highlight", MARCO: "frame", FLECHA: "arrow" }[mark.tipo];
-    return <div key={mark.uid} className={`review-annotation review-annotation-${kind} ${selected === mark.uid ? "is-selected" : ""}`} style={style} onPointerDown={(event) => { event.stopPropagation(); setSelected(mark.uid); }}>{mark.tipo === "COMENTARIO" ? mark.texto || "Comentario" : ""}</div>;
+    return <div key={mark.uid} className={`review-annotation review-annotation-${kind} ${selected === mark.uid ? "is-selected" : ""}`} style={style} onPointerDown={(event) => { event.stopPropagation(); setSelected(mark.uid); if (!editable || event.button !== 0) return; const p = point(event); moving.current = { mark: { ...mark }, x: p.x, y: p.y }; overlay.current?.setPointerCapture(event.pointerId); }}>{mark.tipo === "COMENTARIO" ? mark.texto || "Comentario" : ""}</div>;
   };
   const current = marcas.find((m) => m.uid === selected);
-  return <div className="space-y-3">
-    {editable && <div className="flex flex-wrap items-center gap-2">{herramientas.map((t) => <button key={t.tipo} type="button" onClick={() => setTipo(t.tipo)} className={`review-overlay-tool rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold ${tipo === t.tipo ? "is-active" : ""}`}><i className={t.icon} /> {t.label}</button>)}<label className="ml-2 text-sm">Color <input type="color" value={color} onChange={(e) => setColor(e.target.value)} /></label></div>}
-    <div className="flex items-center justify-center gap-4"><button type="button" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>‹</button><span className="text-sm">Página {pagina} de {documento?.numPages || "—"}</span><button type="button" disabled={!documento || pagina >= documento.numPages} onClick={() => setPagina(pagina + 1)}>›</button></div>
+  return <div className="flex min-h-0 flex-col gap-3">
+    {editable && <div className="flex flex-wrap items-center gap-2">{herramientas.map((t) => <button key={t.tipo} type="button" onClick={() => setTipo(t.tipo)} className={`review-overlay-tool rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold ${tipo === t.tipo ? "is-active" : ""}`}><i className={t.icon} /> {t.label}</button>)}<label className="ml-2 text-sm">Color <input type="color" value={color} onChange={(e) => setColor(e.target.value)} /></label></div>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
-    <div className="review-pdf-shell max-h-[58vh] overflow-auto rounded-xl p-4"><div className="relative mx-auto w-fit bg-white shadow-xl" style={{ width: size.width || undefined, height: size.height || undefined }}><canvas ref={canvas} className="block" /><div ref={overlay} className="review-page-layer absolute inset-0 touch-none" onPointerDown={start} onPointerUp={finish} onPointerMove={(event) => { if (drawing) { const p = point(event); setDrawing({ ...drawing, x2: p.x, y2: p.y }); } }}>{marcas.filter((m) => m.pagina === pagina).map(renderMark)}{drawing && renderMark(drawing)}</div></div></div>
-    {current && <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex justify-between"><b className="text-sm">{current.tipo} · página {current.pagina}</b>{editable && <button type="button" onClick={() => { setMarcas(marcas.filter((m) => m.uid !== selected)); setSelected(""); }} className="text-red-600">Quitar marca</button>}</div>{editable ? <textarea className="mt-2 w-full rounded border border-slate-200 p-2 text-sm" value={current.texto} maxLength={1000} placeholder="Describe la observación" onChange={(e) => setMarcas(marcas.map((m) => m.uid === selected ? { ...m, texto: e.target.value } : m))} /> : <p className="mt-2 text-sm">{current.texto || "Sin comentario"}</p>}</div>}
+    <div className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="review-pdf-shell max-h-[65vh] min-w-0 overflow-auto rounded-xl p-4">
+        <div className="mb-4 flex items-center justify-center gap-3"><Button icon="pi pi-chevron-left" rounded outlined disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)} /><span className="rounded-full bg-white px-5 py-2 text-sm font-semibold shadow">Página {pagina} de {documento?.numPages || "—"}</span><Button icon="pi pi-chevron-right" rounded outlined disabled={!documento || pagina >= documento.numPages} onClick={() => setPagina(pagina + 1)} /></div>
+        <div className="relative mx-auto w-fit bg-white shadow-xl" style={{ width: size.width || undefined, height: size.height || undefined }}><canvas ref={canvas} className="block" /><div ref={overlay} className="review-page-layer absolute inset-0 touch-none" onPointerDown={start} onPointerUp={finish} onPointerCancel={() => { moving.current = null; setDrawing(null); }} onPointerMove={(event) => {
+          if (moving.current) {
+            const p = point(event); const original = moving.current.mark;
+            const dx = Math.max(-Math.min(original.x, original.x2), Math.min(1 - Math.max(original.x, original.x2), p.x - moving.current.x));
+            const dy = Math.max(-Math.min(original.y, original.y2), Math.min(1 - Math.max(original.y, original.y2), p.y - moving.current.y));
+            setMarcas(marcas.map((m) => m.uid === original.uid ? { ...m, x: original.x + dx, y: original.y + dy, x2: original.x2 + dx, y2: original.y2 + dy } : m));
+          } else if (drawing) { const p = point(event); setDrawing({ ...drawing, x2: p.x, y2: p.y }); }
+        }}>{marcas.filter((m) => m.pagina === pagina).map(renderMark)}{drawing && renderMark(drawing)}</div></div>
+      </div>
+      <aside className="max-h-[65vh] min-w-0 space-y-3 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-4">
+        <div><h3 className="text-lg font-bold text-slate-800">Observaciones</h3><p className="text-sm text-slate-500">{marcas.filter((m) => m.pagina === pagina).length} en esta página · {marcas.length} en total</p></div>
+        {current ? <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm"><div className="flex justify-between gap-2"><b className="text-sm">{current.tipo} · página {current.pagina}</b>{editable && <button type="button" onClick={() => { setMarcas(marcas.filter((m) => m.uid !== selected)); setSelected(""); }} className="text-sm text-red-600">Quitar</button>}</div>{editable ? <textarea className="mt-2 w-full rounded border border-slate-200 p-2 text-sm" value={current.texto} maxLength={1000} placeholder="Describe la observación" onChange={(e) => setMarcas(marcas.map((m) => m.uid === selected ? { ...m, texto: e.target.value } : m))} /> : <p className="mt-2 text-sm">{current.texto || "Sin comentario"}</p>}</div> : <p className="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-sm text-slate-500">Selecciona una marca o crea una sobre el PDF.</p>}
+        {marcas.filter((m) => m.pagina === pagina).map((m) => <button key={m.uid} type="button" onClick={() => setSelected(m.uid)} className={`block w-full rounded-xl border bg-white p-3 text-left text-sm shadow-sm ${selected === m.uid ? "border-emerald-400" : "border-slate-100"}`}><b>{m.tipo}</b><p className="line-clamp-2 text-slate-500">{m.texto || "Sin comentario"}</p></button>)}
+        {sidebar}
+      </aside>
+    </div>
   </div>;
 };
 export default MarcadorPdf;
