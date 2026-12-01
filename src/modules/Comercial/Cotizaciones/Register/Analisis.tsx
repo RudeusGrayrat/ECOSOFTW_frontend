@@ -19,7 +19,7 @@ const Analisis = ({ set, initialData }) => {
     const [analisisDeCotizacion, setAnalisisDeCotizacion] = useState({
         tipoDeAnalisis: initialData.parametro_id?.tipoDeAnalisis || "",
         parametro: initialData.parametro_id || null,
-        precio: initialData.precio || "",
+        precio: initialData.precio ?? initialData.precioUnitario ?? "",
         cantidad: initialData.cantidad || 0,
         modalidad: initialData.modalidad || "PROPIO",
         proveedor: initialData.proveedor || "",
@@ -38,7 +38,11 @@ const Analisis = ({ set, initialData }) => {
         axios.get("/comercial/proveedores").then((response) => setProveedores((response.data.data || []).map((item) => item.nombre))).catch(() => setProveedores([]));
     }, []);
 
+    const parametroAnterior = useRef(initialData.parametro_id?._id || initialData.parametro_id || null);
     useEffect(() => {
+        const id = analisisDeCotizacion.parametro?._id;
+        if (!id || String(id) === String(parametroAnterior.current)) return;
+        parametroAnterior.current = id;
         const paramPrice = analisisDeCotizacion.parametro?.precio ?? null;
         if (paramPrice === null) return;
 
@@ -46,7 +50,7 @@ const Analisis = ({ set, initialData }) => {
             if (String(prev.precio) === String(paramPrice)) return prev;
             return { ...prev, precio: paramPrice };
         });
-    }, [analisisDeCotizacion.parametro?.precio]);
+    }, [analisisDeCotizacion.parametro?._id]);
 
     useEffect(() => {
         const payload = {
@@ -59,7 +63,7 @@ const Analisis = ({ set, initialData }) => {
             proveedor: analisisDeCotizacion.modalidad === "TERCERIZADO" ? analisisDeCotizacion.proveedor : "",
         };
 
-        if (!payload.parametro_id || !payload.descripcion || payload.cantidad <= 0) {
+        if (!payload.parametro_id || !payload.descripcion) {
             console.log("Payload incompleto o inválido, no se enviará:", payload);
             return;
         }

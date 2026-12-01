@@ -18,6 +18,7 @@ const ApproveCotizacion = ({ selected, setShowApprove, reload }) => {
                 return sendMessage("La cotización ya está aprobada", "Error");
             const response = await axios.patch(`/comercial/patchCotizacion/${idSelected}`, { estado: "APROBADO", aprobadoPor: user?._id });
             sendMessage(response.data.message, "Correcto");
+            setShowApprove(false);
             await reload();
         } catch (error) {
             sendMessage(error || error.message, "Error");

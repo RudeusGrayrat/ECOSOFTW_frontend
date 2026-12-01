@@ -22,24 +22,19 @@ const Directorio = (props) => {
         })) : [] // <-- ¡Cambiado a []!
     );
     const handleAddForm = () => {
-        setFormData([...formData, { id: Date.now(), initialData: {} }]);
+        setFormData((previous) => [...previous, { id: Date.now(), initialData: {} }]);
     };
 
     const handleRemoveForm = (id) => {
-        setFormData(formData.filter((form) => form.id !== id));
+        setFormData((previous) => previous.filter((form) => form.id !== id));
     };
 
     const handleUpdateFormData = (id, newData) => {
-        const updatedForms = formData.map((form) =>
+        setFormData((previous) => previous.map((form) =>
             form.id === id
                 ? { ...form, initialData: { ...form.initialData, ...newData } }
                 : form
-        );
-        setFormData(updatedForms);
-        setForm((prevEdition) => ({
-            ...prevEdition,
-            [data]: updatedForms.map((form) => form.initialData),
-        }));
+        ));
     };
 
     useEffect(() => {

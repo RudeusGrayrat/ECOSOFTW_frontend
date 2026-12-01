@@ -16,9 +16,10 @@ const DisapproveCotizacion = ({ selected, setShowDisapprove, reload }) => {
                 return sendMessage("La cotización ya está anulada", "Error");
             const reponse = await axios.patch(`/comercial/patchCotizacion/${idSelected}`, { estado: "ANULADO" });
             sendMessage(reponse.data.message, "Correcto");
+            setShowDisapprove(false);
             await reload();
         } catch (error) {
-            sendMessage(error || error.message, "Error");
+            sendMessage(error?.response?.data?.message || "No se pudo anular la cotización", "Error");
         } finally {
             setDeshabilitar(false);
         }

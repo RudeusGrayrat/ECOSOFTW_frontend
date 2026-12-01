@@ -20,7 +20,8 @@ const EditCotizacion = ({ selected, setShowEdit, reload }) => {
   const [form, setForm] = useState({ ...selected });
   const [codigoManual, setCodigoManual] = useState("");
   const [motivoCambioCodigo, setMotivoCambioCodigo] = useState("");
-  const changes = deepDiff(form, selected);
+  const difference = deepDiff(selected, form);
+  const changes = Object.fromEntries(Object.keys(difference).map((key) => [key, form[key]]));
   console.log("Detected Changes in EditCotizacion:", changes);
   const [deshabilitar, setDeshabilitar] = useState(false);
   const sendMessage = useSendMessage();
@@ -45,12 +46,12 @@ const EditCotizacion = ({ selected, setShowEdit, reload }) => {
       });
       sendMessage(response.data.message, "Correcto");
       await reload();
+      setShowEdit(false);
     } catch (error) {
       sendMessage(error, "Error");
     }
     finally {
       setDeshabilitar(false);
-      setShowEdit(false);
     }
   }
   console.log("Form State in EditCotizacion:", form);

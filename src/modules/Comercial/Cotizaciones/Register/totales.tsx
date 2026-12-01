@@ -1,6 +1,11 @@
 import InputNormal from "../../../../components/Ui/Input/Normal";
 
 const Totales = ({ form, setForm }) => {
+    const round = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+    const rows = [...(form.analisis || []), ...(form.gastosOperativos || []), ...(form.gastosAdministrativos || [])];
+    const totalSinIgv = round(rows.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0));
+    const igv = round(totalSinIgv * 0.18);
+    const totalConIgv = round(totalSinIgv + igv);
     return (
         <div className="flex flex-wrap justify-center items-center pt-2">
             <InputNormal
@@ -8,7 +13,7 @@ const Totales = ({ form, setForm }) => {
                 type="text"
                 disabled={true}
                 name="totalSinIgv"
-                value={form.totalSinIgv}
+                value={totalSinIgv}
                 setForm={setForm}
             />
             <InputNormal
@@ -16,7 +21,7 @@ const Totales = ({ form, setForm }) => {
                 type="text"
                 disabled={true}
                 name="igv"
-                value={form.igv}
+                value={igv}
                 setForm={setForm}
             />
             <InputNormal
@@ -24,7 +29,7 @@ const Totales = ({ form, setForm }) => {
                 type="text"
                 disabled={true}
                 name="totalConIgv"
-                value={form.totalConIgv}
+                value={totalConIgv}
                 setForm={setForm}
             />
         </div>

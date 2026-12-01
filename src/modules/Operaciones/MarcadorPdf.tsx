@@ -79,7 +79,7 @@ const MarcadorPdf = ({ pdf, marcas, setMarcas, editable, sidebar }: { pdf: Array
     const kind = { COMENTARIO: "comment", RESALTADO: "highlight", MARCO: "frame", FLECHA: "arrow" }[mark.tipo];
     return <div key={mark.uid} className={`review-annotation review-annotation-${kind} ${selected === mark.uid ? "is-selected" : ""}`} style={style} onPointerDown={(event) => { event.stopPropagation(); setSelected(mark.uid); if (!editable || event.button !== 0) return; const p = point(event); moving.current = { mark: { ...mark }, x: p.x, y: p.y }; overlay.current?.setPointerCapture(event.pointerId); }}>{mark.tipo === "COMENTARIO" ? mark.texto || "Comentario" : ""}</div>;
   };
-  const current = marcas.find((m) => m.uid === selected);
+  const marcasPagina = marcas.filter((m) => m.pagina === pagina);
   return <div className="flex min-h-0 flex-col gap-3">
     {editable && <div className="flex flex-wrap items-center gap-2">{herramientas.map((t) => <button key={t.tipo} type="button" onClick={() => setTipo(t.tipo)} className={`review-overlay-tool rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold ${tipo === t.tipo ? "is-active" : ""}`}><i className={t.icon} /> {t.label}</button>)}<label className="ml-2 text-sm">Color <input type="color" value={color} onChange={(e) => setColor(e.target.value)} /></label></div>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
@@ -96,9 +96,22 @@ const MarcadorPdf = ({ pdf, marcas, setMarcas, editable, sidebar }: { pdf: Array
         }}>{marcas.filter((m) => m.pagina === pagina).map(renderMark)}{drawing && renderMark(drawing)}</div></div>
       </div>
       <aside className="max-h-[65vh] min-w-0 space-y-3 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-4">
-        <div><h3 className="text-lg font-bold text-slate-800">Observaciones</h3><p className="text-sm text-slate-500">{marcas.filter((m) => m.pagina === pagina).length} en esta página · {marcas.length} en total</p></div>
-        {current ? <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm"><div className="flex justify-between gap-2"><b className="text-sm">{current.tipo} · página {current.pagina}</b>{editable && <button type="button" onClick={() => { setMarcas(marcas.filter((m) => m.uid !== selected)); setSelected(""); }} className="text-sm text-red-600">Quitar</button>}</div>{editable ? <textarea className="mt-2 w-full rounded border border-slate-200 p-2 text-sm" value={current.texto} maxLength={1000} placeholder="Describe la observación" onChange={(e) => setMarcas(marcas.map((m) => m.uid === selected ? { ...m, texto: e.target.value } : m))} /> : <p className="mt-2 text-sm">{current.texto || "Sin comentario"}</p>}</div> : <p className="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-sm text-slate-500">Selecciona una marca o crea una sobre el PDF.</p>}
-        {marcas.filter((m) => m.pagina === pagina).map((m) => <button key={m.uid} type="button" onClick={() => setSelected(m.uid)} className={`block w-full rounded-xl border bg-white p-3 text-left text-sm shadow-sm ${selected === m.uid ? "border-emerald-400" : "border-slate-100"}`}><b>{m.tipo}</b><p className="line-clamp-2 text-slate-500">{m.texto || "Sin comentario"}</p></button>)}
+        <div><h3 className="text-lg font-bold text-slate-800">Observaciones</h3><p className="text-sm text-slate-500">{marcasPagina.length} en esta página · {marcas.length} en total</p></div>
+        {!marcasPagina.length && <p className="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-sm text-slate-500">Crea una marca sobre esta página para añadir una observación.</p>}
+        {marcasPagina.map((marca) => {
+          const activa = selected === marca.uid;
+          return <div key={marca.uid} className={`rounded-xl border bg-white p-3 text-sm shadow-sm ${activa ? "border-emerald-400" : "border-slate-100"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <button type="button" onClick={() => setSelected(activa ? "" : marca.uid)} aria-expanded={activa} className="min-w-0 flex-1 text-left font-semibold text-slate-700">
+                {marca.tipo} · página {marca.pagina}
+              </button>
+              {activa && editable && <button type="button" onClick={() => { setMarcas(marcas.filter((item) => item.uid !== marca.uid)); setSelected(""); }} className="text-sm text-red-600">Quitar</button>}
+            </div>
+            {activa && editable
+              ? <textarea className="mt-2 w-full rounded border border-slate-200 p-2 text-sm" value={marca.texto} maxLength={1000} placeholder="Describe la observación" onChange={(event) => setMarcas(marcas.map((item) => item.uid === marca.uid ? { ...item, texto: event.target.value } : item))} />
+              : <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-slate-500">{marca.texto || "Sin comentario"}</p>}
+          </div>;
+        })}
         {sidebar}
       </aside>
     </div>

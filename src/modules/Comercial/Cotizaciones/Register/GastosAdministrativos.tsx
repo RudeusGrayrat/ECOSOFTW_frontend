@@ -4,8 +4,8 @@ import InputNormal from "../../../../components/Ui/Input/Normal";
 
 const GastosAdministrativos = ({ set, initialData = {} }) => {
     const [gastosAdministrativos, setGastosAdministrativos] = useState({
-        descripcion: initialData.tipoDeGasto_id || initialData.descripcion || null,
-        precio: initialData.precio ?? initialData.tipoDeGasto_id?.precio ?? 0,
+        descripcion: initialData.tipoDeGasto_id || initialData.descripcion || initialData.gastoSnapshot?.descripcion || null,
+        precio: initialData.precio ?? initialData.precioUnitario ?? initialData.tipoDeGasto_id?.precio ?? 0,
         cantidad: initialData.cantidad ?? 0,
         subtotal: initialData.subtotal ?? 0,
     });
@@ -13,15 +13,19 @@ const GastosAdministrativos = ({ set, initialData = {} }) => {
     const [gastosAdministrativosOptions, setGastosAdministrativosOptions] = useState([]);
 
     const lastSentPayloadRef = useRef(null);
+    const gastoAnterior = useRef(initialData.tipoDeGasto_id?._id || initialData.tipoDeGasto_id || null);
 
     useEffect(() => {
+        const id = gastosAdministrativos.descripcion?._id;
+        if (!id || String(id) === String(gastoAnterior.current)) return;
+        gastoAnterior.current = id;
         const gasoPrice = gastosAdministrativos.descripcion?.precio ?? null;
         if (gasoPrice === null) return;
         setGastosAdministrativos((prev) => {
             if (String(prev.precio) === String(gasoPrice)) return prev;
             return { ...prev, precio: gasoPrice };
         });
-    }, [gastosAdministrativos.descripcion?.precio]);
+    }, [gastosAdministrativos.descripcion?._id]);
 
     const subtotal = useMemo(() => {
         const p = parseFloat(gastosAdministrativos.precio || 0);
@@ -33,7 +37,7 @@ const GastosAdministrativos = ({ set, initialData = {} }) => {
     useEffect(() => {
         if (!gastosAdministrativos.descripcion) return;
         const payload = {
-            tipoDeGasto_id: gastosAdministrativos.descripcion?._id,
+            tipoDeGasto_id: gastosAdministrativos.descripcion?._id || null,
             descripcion: gastosAdministrativos.descripcion?.descripcion || gastosAdministrativos.descripcion,
             precio: gastosAdministrativos.precio,
             cantidad: gastosAdministrativos.cantidad,

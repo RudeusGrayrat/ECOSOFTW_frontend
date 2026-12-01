@@ -4,8 +4,8 @@ import InputNormal from "../../../../components/Ui/Input/Normal";
 
 const GastosOperativos = ({ initialData = {}, set }) => {
     const [gastosOperativos, setGastosOperativos] = useState({
-        descripcion: initialData.tipoDeGasto_id || initialData.descripcion || null,
-        precio: initialData.precio ?? initialData.tipoDeGasto_id?.precio ?? 0,
+        descripcion: initialData.tipoDeGasto_id || initialData.descripcion || initialData.gastoSnapshot?.descripcion || null,
+        precio: initialData.precio ?? initialData.precioUnitario ?? initialData.tipoDeGasto_id?.precio ?? 0,
         cantidad: initialData.cantidad ?? 0,
         dias: initialData.dias ?? 0,
         subtotal: initialData.subtotal ?? 0,
@@ -13,8 +13,12 @@ const GastosOperativos = ({ initialData = {}, set }) => {
 
     const [gastosOperativosOptions, setGastosOperativosOptions] = useState([]);
     const lastSentPayloadRef = useRef(null);
+    const gastoAnterior = useRef(initialData.tipoDeGasto_id?._id || initialData.tipoDeGasto_id || null);
 
     useEffect(() => {
+        const id = gastosOperativos.descripcion?._id;
+        if (!id || String(id) === String(gastoAnterior.current)) return;
+        gastoAnterior.current = id;
         const gastoPrice = gastosOperativos.descripcion?.precio ?? null;
 
         if (gastoPrice === null) return;
@@ -23,7 +27,7 @@ const GastosOperativos = ({ initialData = {}, set }) => {
             if (String(prev.precio) === String(gastoPrice)) return prev;
             return { ...prev, precio: gastoPrice };
         });
-    }, [gastosOperativos.descripcion?.precio]);
+    }, [gastosOperativos.descripcion?._id]);
 
     const subtotal = useMemo(() => {
         const p = parseFloat(gastosOperativos.precio || 0);
@@ -36,7 +40,6 @@ const GastosOperativos = ({ initialData = {}, set }) => {
 
     useEffect(() => {
         if (!gastosOperativos.descripcion) return;
-        if (subtotal <= 0) return;
         const payload = {
             tipoDeGasto_id: gastosOperativos.descripcion?._id || null,
             descripcion: gastosOperativos.descripcion?.descripcion || gastosOperativos.descripcion,
