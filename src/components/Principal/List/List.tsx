@@ -30,6 +30,7 @@ const ListPrincipal = ({
     permissionApprove,
     permissionDisapprove,
     canApprove,
+    canDisapprove,
     canEdit,
     canDelete,
     ApproveItem,
@@ -126,6 +127,7 @@ const ListPrincipal = ({
         const isAnulado =
             rowData.state === "ANULADO" || rowData.estado === "ANULADO";
         const approveDisabled = canApprove ? !canApprove(rowData) : isApproved || isActivo;
+        const disapproveDisabled = canDisapprove ? !canDisapprove(rowData) : isDisapproved || isInactivo;
         const editDisabled = canEdit ? !canEdit(rowData) : isAnulado || isApproved || isInactivo;
         const deleteDisabled = canDelete ? !canDelete(rowData) : isApproved || isActivo;
         const extraActions = ExtraActions
@@ -175,7 +177,7 @@ const ListPrincipal = ({
                     data-pr-position="top"
                     outlined
                     className={`text-orange-600! rounded-full
-          ${isDisapproved || isInactivo ? "cursor-not-allowed opacity-30" : ""}
+          ${disapproveDisabled ? "cursor-not-allowed opacity-30" : ""}
           mx-1! bg-[#f7f6f6bb] transition-all duration-150 ease-in-out 
           ${selectedRowId === rowData._id && showDisapprove
                             ? "shadow-inner translate-y-[2px]"
@@ -183,7 +185,7 @@ const ListPrincipal = ({
                         }
           `}
                     onClick={() => handleShowDisapprove(rowData)}
-                    disabled={isDisapproved || isInactivo}
+                    disabled={disapproveDisabled}
                 />
             ),
             permissionEdit && (

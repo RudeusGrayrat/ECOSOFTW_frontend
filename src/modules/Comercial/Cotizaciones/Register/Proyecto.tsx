@@ -50,7 +50,10 @@ const Proyecto = ({ form, setForm }) => {
     const cargarSolicitud = (id) => {
         setSolicitudSeleccionada(id);
         const solicitud = solicitudes.find((item) => item._id === id);
-        if (!solicitud) return;
+        if (!solicitud) {
+            setForm((prev) => ({ ...prev, solicitud_id: undefined }));
+            return;
+        }
         const cliente = solicitud.cliente_id;
         const proyecto = solicitud.proyecto_id;
         const analisisSolicitados = (solicitud.parametrosSolicitados || [])
@@ -115,6 +118,7 @@ const Proyecto = ({ form, setForm }) => {
             // proyecto previo. La hidratación de una cotización en edición y
             // la primera selección deben conservarlo.
             if (!cambioCliente) return;
+            setForm((prev) => ({ ...prev, proyecto_id: "" }));
             setLocalForm(prev => ({
                 ...prev,
                 nombre: "",
@@ -127,7 +131,7 @@ const Proyecto = ({ form, setForm }) => {
         }
     }, [localForm.cliente, solicitudSeleccionada]);
     useEffect(() => {
-        if (localForm.cliente && localForm.nombre && localForm.servicio) {
+        if (localForm.cliente && localForm.nombre && localForm.servicio && localForm._id) {
             setForm((prev) => ({
                 ...prev,
                 proyecto_id: localForm._id,
@@ -138,6 +142,7 @@ const Proyecto = ({ form, setForm }) => {
     }, [
         localForm.cliente,
         localForm.nombre,
+        localForm._id,
         localForm.servicio,
         localForm.fechaServicio,
         localForm.cantidadDeMuestreo,

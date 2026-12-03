@@ -37,6 +37,25 @@ const isEmpty = (value: any): boolean => {
     return false;
 };
 
+const FIELD_LABELS: Record<string, string> = {
+    tiempoDeEntrega: "detalles del servicio",
+    tipoDeServicio: "servicio",
+    proyecto_id: "proyecto seleccionado",
+    analisis: "al menos un análisis",
+    totalSinIgv: "total sin IGV",
+    igv: "IGV",
+    totalConIgv: "total con IGV",
+};
+
+export const missingQuotationFields = (form: Record<string, any>): string[] => {
+    const missing = REQUIRED_FIELDS.filter((field) => isEmpty(form[field])).map((field) => FIELD_LABELS[field]);
+    if (Array.isArray(form.analisis) && form.analisis.length && form.analisis.some((row: any) =>
+        !(row.parametro_id?._id || row.parametro_id) || !Number.isFinite(Number(row.cantidad)) || Number(row.cantidad) <= 0 ||
+        row.precio === "" || row.precio == null || !Number.isFinite(Number(row.precio)) || Number(row.precio) < 0
+    )) missing.push("parámetro, precio y cantidad válida en cada análisis");
+    return missing;
+};
+
 export const useValidation = <T extends Record<string, any>>() => {
     const [errors, setErrors] = useState<Errors<T>>({});
 
@@ -51,7 +70,7 @@ export const useValidation = <T extends Record<string, any>>() => {
 
         setErrors(newErrors);
 
-        return Object.keys(newErrors).length === 0;
+        return missingQuotationFields(form).length === 0;
     };
 
     return {

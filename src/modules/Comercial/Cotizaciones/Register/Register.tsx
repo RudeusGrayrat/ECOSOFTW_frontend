@@ -10,7 +10,7 @@ import Totales from "./totales";
 import Proyecto from "./Proyecto";
 import useSendMessage from "../../../../components/Ui/Messages/sendMessage";
 import axios from "../../../../api/axios";
-import { useValidation } from "../validacion";
+import { missingQuotationFields, useValidation } from "../validacion";
 import { useAuth } from "../../../../context/AuthContext";
 
 const RegisterCotizacionesComercial = ({ }) => {
@@ -92,7 +92,7 @@ const RegisterCotizacionesComercial = ({ }) => {
         const isValid = validateForm(form);
         try {
             if (!isValid) {
-                return sendMessage("Por favor, complete todos los campos obligatorios.", "Error")
+                return sendMessage(`Completa: ${missingQuotationFields(form).join(", ")}.`, "Error")
             }
             if (!user) {
                 return sendMessage("Usuario no autenticado.", "Error")
@@ -144,6 +144,7 @@ const RegisterCotizacionesComercial = ({ }) => {
                     key={`analisis-${formVersion}-${form.solicitud_id || "manual"}`}
                     estilos="flex justify-center items-center"
                     ItemComponent={Analisis}
+                    directory={form.analisis}
                     data="analisis"
                     setForm={setForm}
                 />

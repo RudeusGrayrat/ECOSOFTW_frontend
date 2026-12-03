@@ -88,7 +88,7 @@ const FormClientes = () => {
 
   useEffect(() => {
     let current = true;
-    axios.get("/comercial/getParametrosPaginacion", { params: { page: 0, limit: 1000 }, globalFeedback: false })
+    axios.get("/comercial/publico/parametros", { globalFeedback: false })
       .then((response) => { if (current) setParameters(response.data?.data || []); })
       .catch(() => { if (current) sendMessage("No pudimos cargar el catálogo de parámetros. Puedes describir tu requerimiento en observaciones.", "Advertencia"); })
       .finally(() => { if (current) setLoadingParameters(false); });

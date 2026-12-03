@@ -29,6 +29,9 @@ const ListUsuarios = ({
             permissionRead={permissionRead}
             permissionApprove={permissionApprove}
             permissionDisapprove={permissionDisapprove}
+            canEdit={(row) => row.gestionable}
+            canApprove={(row) => row.gestionable && row.estado !== "ACTIVO"}
+            canDisapprove={(row) => row.gestionable && !row.esCuentaActual && row.estado !== "INACTIVO"}
             ApproveItem={ApproveUsuarios}
             DisapproveItem={DisapproveUsuarios}
             EditItem={EditUsuarios}
@@ -40,6 +43,7 @@ const ListUsuarios = ({
             <Column field="colaborador" header="Colaborador" />
             <Column field="correoElectronico" header="Correo" />
             <Column field="puesto" header="Puesto" />
+            <Column field="rol" header="Rol" body={(rowData) => ({ SUPERADMIN: "Superadministrador", ADMIN: "Administrador", COLABORADOR: "Colaborador" }[rowData.rol || "COLABORADOR"])} />
             <Column field="estado" header="Estado"
                 style={{ justifyItems: "center" }}
                 body={(rowData) => {

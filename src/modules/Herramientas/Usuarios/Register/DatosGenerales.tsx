@@ -1,9 +1,16 @@
 import InputP from "../../../../components/Ui/Input/InputP";
 import InputArchivoConfig from "../../../Calidad/Configuracion/Register/InputArchivoConfig";
+import { useAuth } from "../../../../context/AuthContext";
 
 const DatosGenerales = ({ form, setForm, editing = false, disabled = false, onUploadAsset, onDeleteAsset }) => {
+    const { user } = useAuth();
     return (
         <div className="flex flex-wrap">
+            {user?.rol === "SUPERADMIN" && form.rol !== "SUPERADMIN" && <label className="flex flex-col mx-3 h-20 text-gray-700">Rol
+                <select className="mt-1 px-3 py-2 border border-gray-300 rounded-md min-w-56" value={form.rol || "COLABORADOR"} onChange={(event) => setForm((current) => ({ ...current, rol: event.target.value }))}>
+                    <option value="COLABORADOR">Colaborador</option><option value="ADMIN">Administrador</option>
+                </select>
+            </label>}
             <InputP label="Usuario" name="userName" type="text" ancho="w-80!" value={form.userName} setForm={setForm} />
             <InputP label="Colaborador" name="colaborador" type="text" ancho="w-96!" value={form.colaborador} setForm={setForm} />
             <InputP label="Correo Electrónico" name="correoElectronico" type="text" ancho="w-96!" value={form.correoElectronico} setForm={setForm} />

@@ -1,4 +1,8 @@
+import { useAuth } from "../../../../context/AuthContext";
+
 const Accesos = ({ form, setForm, catalogo }) => {
+    const { user } = useAuth();
+    const isSuper = user?.rol === "SUPERADMIN";
     const modules = catalogo.modules || [];
     const submodules = catalogo.submodules || [];
     const permissions = catalogo.permissions || [];
@@ -72,11 +76,12 @@ const Accesos = ({ form, setForm, catalogo }) => {
                                 <div key={submoduleData._id} className="border-t border-gray-100 pt-3">
                                     <span className="font-semibold text-gray-700">{submoduleData.name}</span>
                                     <div className="flex flex-wrap gap-3 mt-3">
-                                        {permissions.map((permission) => (
+                                        {permissions.filter((permission) => (catalogo.accionesPorSubmodulo?.[`${moduleData.name}|${submoduleData.name}`] || []).includes(permission.name) || hasPermission(moduleData.name, submoduleData.name, permission.name)).map((permission) => (
                                             <label key={`${submoduleData._id}-${permission._id}`} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 shadow-sm">
                                                 <input
                                                     type="checkbox"
                                                     checked={hasPermission(moduleData.name, submoduleData.name, permission.name)}
+                                                    disabled={!isSuper && (permission.name === "ELIMINAR" || !user?.modules?.some((item) => item.name === moduleData.name && item.submodule?.name === submoduleData.name && item.submodule?.permissions?.includes(permission.name)))}
                                                     onChange={() => togglePermission(moduleData, submoduleData, permission.name)}
                                                 />
                                                 <span className="text-sm font-medium text-gray-700">{permission.name}</span>
